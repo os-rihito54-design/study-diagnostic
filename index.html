@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>あなたにぴったりの勉強法診断</title>
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* --- デザイン（CSS） --- */
+        :root {
+            --primary-color: #4A90E2; /* メインの青色 */
+            --bg-color: #E3F2FD;      /* 背景の薄い青色 */
+            --text-color: #333333;
+        }
+
+        body {
+            font-family: 'Zen Maru Gothic', sans-serif; /* 丸ゴシック体を指定 */
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            background-color: white;
+            width: 100%;
+            max-width: 500px;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+        }
+
+        p.desc {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        /* 質問エリアを最初は隠したり、表示したりする設定 */
+        .question-box { display: none; }
+        .question-box.active { display: block; }
+
+        .question-text {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            border: 2px solid var(--primary-color);
+            background-color: white;
+            color: var(--primary-color);
+            font-size: 1rem;
+            font-family: inherit;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        /* 結果エリアの初期状態は非表示 */
+        #result-area { display: none; }
+        
+        .result-icon { font-size: 4rem; margin: 10px 0; }
+        .result-title { font-size: 1.5rem; color: var(--primary-color); font-weight: bold; margin-bottom: 15px; }
+        .result-desc { margin-bottom: 20px; line-height: 1.6; }
+        
+        .advice-box {
+            background-color: #f9f9f9;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: left;
+            margin-bottom: 20px;
+        }
+        .advice-box ul { padding-left: 20px; margin: 0; }
+        .advice-box li { margin-bottom: 8px; }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="quiz-area">
+        <h1>あなたにぴったりの勉強法診断</h1>
+        <p class="desc">あなたの性格や学習スタイルから、最適な勉強法を見つけます</p>
+        <div id="questions-container"></div>
+    </div>
+
+    <div id="result-area">
+        <h2>あなたの診断結果</h2>
+        <div id="res-icon" class="result-icon"></div>
+        <div id="res-title" class="result-title"></div>
+        <p id="res-desc" class="result-desc"></p>
+        
+        <div class="advice-box">
+            <strong>おすすめ勉強法💡</strong>
+            <ul id="res-advice"></ul>
+        </div>
+        
+        <button onclick="location.reload()">もう一度診断する</button>
+    </div>
+</div>
+
+<script>
+    // ▼▼▼ 後でここを自分のGASのURLに書き換えます ▼▼▼
+    const GAS_URL = 'YOUR_GAS_WEB_APP_URL_HERE';
+    // ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲
+
+    // 質問データ（各タイプ1問ずつ、全5問）
+    const questions = [
+        { text: "Q1. 教科書の図やイラストに目が止まることが多い", type: 0 },
+        { text: "Q2. 授業を聞いているだけで内容がスッと入ってくることが多い", type: 1 },
+        { text: "Q3. 実際に手を動かしてやってみることで理解できることが多い", type: 2 },
+        { text: "Q4. 文章を箇条書きやリストに整理するのが得意", type: 3 },
+        { text: "Q5. 「なぜそうなるのか」理由がわかると納得できる", type: 4 }
+    ];
+
+    // 診断結果データ
+    const typesData = [
+        { name: "視覚型学習者", icon: "👁️", desc: "図やグラフで理解するのが得意。カラフルなノートを作るのがおすすめ！", advice: ["マインドマップを使って情報を整理しよう", "カラーペンで重要な箇所を色分けするのが効果的", "YouTube動画や図解を積極的に活用しよう"] },
+        { name: "聴覚型学習者", icon: "🎧", desc: "聞いて理解するのが得意。音読や講義形式がおすすめ！", advice: ["声に出して読む「音読勉強法」が効果的", "友達に説明することで理解が深まる", "軽いBGMをかけながら勉強すると集中しやすい"] },
+        { name: "体験型学習者", icon: "✍️", desc: "実際に書いたり体を動かしたりすることで理解が深まるタイプ。反復練習や実験が向いています！", advice: ["何度も書いて覚える「反復書き取り」が効果的", "実験や体験型の学習に積極的に参加しよう", "ポモドーロ法（25分集中+5分休憩）で集中力UP"] },
+        { name: "読み書き型学習者", icon: "📖", desc: "文章を読んで整理することが得意。ノートにまとめることで理解が深まるタイプです。", advice: ["丁寧にノートを取り、自分の言葉でまとめ直そう", "箇条書きやリストで情報を整理するのが効果的", "問題を自分で作って解く「自作問題法」がおすすめ"] },
+        { name: "論理型学習者", icon: "🧩", desc: "理由や仕組みから理解するのが得意。「なぜ？」を追求することで力を発揮するタイプです。", advice: ["「なぜそうなるのか」を徹底的に調べてみよう", "原理・原則から覚えることで応用力がつく", "問題を解く前に「解法の流れ」を考える習慣をつけよう"] }
+    ];
+
+    let currentQ = 0; // 現在の質問番号
+    let scores = [0, 0, 0, 0, 0]; // 各タイプの得点を記録する配列
+
+    // 質問を画面に準備する関数
+    function initQuiz() {
+        const container = document.getElementById('questions-container');
+        questions.forEach((q, index) => {
+            const div = document.createElement('div');
+            // 最初の質問だけ 'active' クラスを付けて表示する
+            div.className = 'question-box' + (index === 0 ? ' active' : '');
+            div.id = 'q-' + index;
+            div.innerHTML = `
+                <div class="question-text">${q.text}</div>
+                <button onclick="answer(${index}, 1)">あてはまる</button>
+                <button onclick="answer(${index}, 0)">あてはまらない</button>
+            `;
+            container.appendChild(div);
+        });
+    }
+
+    // 回答ボタンが押された時の処理
+    function answer(qIndex, point) {
+        // 得点を追加
+        const typeIndex = questions[qIndex].type;
+        scores[typeIndex] += point;
+
+        // 今の質問を隠す
+        document.getElementById('q-' + qIndex).classList.remove('active');
+
+        // 次の質問があれば表示、なければ結果画面へ
+        if (qIndex + 1 < questions.length) {
+            document.getElementById('q-' + (qIndex + 1)).classList.add('active');
+        } else {
+            showResult();
+        }
+    }
+
+    // 結果を表示し、データを送信する関数
+    async function showResult() {
+        // 画面を切り替え
+        document.getElementById('quiz-area').style.display = 'none';
+        document.getElementById('result-area').style.display = 'block';
+
+        // 一番点数が高いタイプを探す
+        let maxScore = Math.max(...scores);
+        let resultTypeIndex = scores.indexOf(maxScore);
+        // ※もし全部「あてはまらない(0点)」だった場合でも、最初のタイプが選ばれる仕様です
+        
+        let resultData = typesData[resultTypeIndex];
+
+        // 画面に結果をセット
+        document.getElementById('res-icon').innerText = resultData.icon;
+        document.getElementById('res-title').innerText = resultData.name;
+        document.getElementById('res-desc').innerText = resultData.desc;
+        
+        let adviceHtml = '';
+        resultData.advice.forEach(text => {
+            adviceHtml += `<li>${text}</li>`;
+        });
+        document.getElementById('res-advice').innerHTML = adviceHtml;
+
+        // --- ここからGASへのデータ送信処理 ---
+        await sendDataToGAS(resultData.name);
+    }
+
+    // GASにデータを送る処理（CORS対策済み）
+    async function sendDataToGAS(resultName) {
+        if (GAS_URL === 'https://script.google.com/macros/s/AKfycbxHhdP3-Y721yKuSt6QXaHJbpyY0QDJK-IHWi9Bw9r3dgGZnW6MGF7v-v0lscQlP-k/exec') {
+            console.log("GAS_URLが設定されていないため、送信をスキップします。");
+            return;
+        }
+
+        try {
+            // おおよその地域を取得（外部APIを使用）
+            let locationInfo = "不明";
+            try {
+                const geoRes = await fetch('https://ipapi.co/json/');
+                const geoData = await geoRes.json();
+                locationInfo = `${geoData.region} ${geoData.city}`;
+            } catch(e) { console.log("地域取得エラー"); }
+
+            // スマホかPCかの判定
+            const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+            const deviceType = isMobile ? "スマホ" : "PC";
+
+            // 送るデータを作る
+            const payload = {
+                timestamp: new Date().toLocaleString('ja-JP'), // 診断日時
+                resultType: resultName,                        // 診断結果
+                scores: scores.join(','),                      // スコア配列をカンマ区切りで
+                location: locationInfo,                        // 地域
+                deviceInfo: `${deviceType} (${navigator.platform})` // デバイス情報
+            };
+
+            // CORS対策：URLSearchParamsを使ってフォームデータ形式にする
+            const formData = new URLSearchParams();
+            formData.append('data', JSON.stringify(payload));
+
+            // 送信！(mode: 'no-cors' が重要)
+            await fetch(GAS_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                body: formData,
+            });
+            console.log("スプレッドシートへの記録リクエストを送信しました！");
+
+        } catch (error) {
+            console.error('送信エラー:', error);
+        }
+    }
+
+    // 最初に実行する
+    initQuiz();
+</script>
+
+</body>
+</html>
